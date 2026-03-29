@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#7C3AED">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Chores Master">
+  <meta name="description" content="Family chore management — assign, track, and reward chores together.">
+  <title>Chores Master</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="/icons/icon-192.png">
+</head>
+<body>
+
+  <!-- ══════════════════════════════════════════════════════════
+       AUTH LOADING SCREEN (hidden by default — shown briefly)
+  ═══════════════════════════════════════════════════════════ -->
+  <div id="auth-loading" hidden>
+    <div class="loading-spinner"></div>
+    <p style="color:var(--text-muted);font-size:0.85rem;margin-top:8px;">Loading Chores Master…</p>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════
+       LOGIN VIEW (shown immediately by default)
+  ═══════════════════════════════════════════════════════════ -->
+  <section id="view-login">
+    <div class="login-card glass-card">
+      <div class="login-logo">🏆</div>
+      <h1 class="login-title">Chores Master</h1>
+      <p class="login-sub">Family chore management, made fun.</p>
+
+      <button id="btn-google-signin" class="btn-google" type="button">
+        <!-- Google "G" logo -->
+        <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
+          <path d="M19.6 10.23c0-.68-.06-1.36-.18-2H10v3.79h5.4a4.61 4.61 0 01-2 3.02v2.51h3.23c1.9-1.74 2.97-4.31 2.97-7.32z" fill="#4285F4"/>
+          <path d="M10 20c2.7 0 4.96-.9 6.61-2.43l-3.22-2.51c-.9.6-2.04.95-3.39.95-2.6 0-4.8-1.76-5.59-4.12H1.09v2.6A9.99 9.99 0 0010 20z" fill="#34A853"/>
+          <path d="M4.41 11.89A6 6 0 014.18 10c0-.65.11-1.29.23-1.89V5.51H1.09A10 10 0 000 10c0 1.62.39 3.14 1.09 4.49l3.32-2.6z" fill="#FBBC05"/>
+          <path d="M10 3.96c1.47 0 2.78.5 3.82 1.5l2.86-2.86C14.96.9 12.7 0 10 0A9.99 9.99 0 001.09 5.51l3.32 2.6C5.2 5.72 7.4 3.96 10 3.96z" fill="#EA4335"/>
+        </svg>
+        Continue with Google
+      </button>
+
+      <div class="login-footer">
+        Sign in to create or join your family household.
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════════════════════════
+       APP SHELL (shown when authenticated)
+  ═══════════════════════════════════════════════════════════ -->
+  <div id="app-shell" hidden>
+
+    <!-- Header -->
+    <header id="app-header">
+      <div class="header-brand">
+        <button id="hamburger-btn" aria-label="Toggle sidebar" aria-expanded="true">☰</button>
+        <span class="header-brand-icon">🏆</span>
+        <span>Chores Master</span>
+      </div>
+      <div class="header-user">
+        <div class="header-user-info">
+          <p class="header-username" id="header-username"></p>
+          <p class="header-tokens"  id="header-tokens">0 tokens</p>
+        </div>
+        <div id="header-avatar"></div>
+        <button id="btn-signout" class="btn btn--ghost btn--small" title="Sign out">Sign out</button>
+      </div>
+    </header>
+
+    <!-- App body: sidebar + main content -->
+    <div class="app-body">
+
+      <!-- Desktop sidebar nav (populated by nav.js) -->
+      <nav id="sidebar-nav" aria-label="Main navigation"></nav>
+
+      <!-- Main content area -->
+      <main id="main-content">
+
+        <!-- TODAY VIEW -->
+        <section id="view-today" class="view" data-requires="member" hidden></section>
+
+        <!-- CALENDAR VIEW -->
+        <section id="view-calendar" class="view" data-requires="member" hidden></section>
+
+        <!-- CHORES VIEW -->
+        <section id="view-chores" class="view" data-requires="member" hidden></section>
+
+        <!-- REWARDS VIEW -->
+        <section id="view-rewards" class="view" data-requires="member" hidden></section>
+
+        <!-- DASHBOARD VIEW (admin only) -->
+        <section id="view-dashboard" class="view" data-requires="admin" hidden></section>
+
+        <!-- Footer lives inside main so it scrolls with content on mobile -->
+        <footer>
+          Handcrafted in New Jersey, Aliraza Qureshi &copy; <span id="footer-year"></span>
+        </footer>
+
+      </main><!-- /main-content -->
+
+    </div><!-- /app-body -->
+
+    <!-- Mobile bottom navigation (populated by nav.js) -->
+    <nav id="bottom-nav" aria-label="Mobile navigation"></nav>
+
+  </div><!-- /app-shell -->
+
+  <!-- ══════════════════════════════════════════════════════════
+       GLOBAL MODALS
+  ═══════════════════════════════════════════════════════════ -->
+  <div id="modal-overlay" role="dialog" aria-modal="true">
+    <div id="modal-chore-form"  hidden></div>
+    <div id="modal-day-detail"  hidden></div>
+    <div id="modal-reward-form" hidden></div>
+    <div id="modal-invite"      hidden></div>
+  </div>
+
+  <!-- Confetti canvas — always on top, pointer-events none -->
+  <canvas id="confetti-canvas" aria-hidden="true"></canvas>
+
+  <!-- ══════════════════════════════════════════════════════════
+       SCRIPTS (ES modules — deferred by default)
+  ═══════════════════════════════════════════════════════════ -->
+  <script type="module">
+    import { initAuth, appState, signOutUser } from "./js/auth.js";
+    import { initModalOverlay }  from "./js/components/modal.js";
+    import { initForegroundMessages } from "./js/notifications.js";
+    import * as modalModule      from "./js/components/modal.js";
+
+    // Expose appState on window so router can access it without circular imports
+    Object.defineProperty(window, "__appState", {
+      get: () => appState
+    });
+    // Expose modal module for dashboard.js workaround
+    window.__modalModule = modalModule;
+
+    // Dynamic year in footer
+    document.getElementById("footer-year").textContent = new Date().getFullYear();
+
+    // Modal overlay (click-outside, Escape to close)
+    initModalOverlay();
+
+    // Sign out button
+    document.getElementById("btn-signout")?.addEventListener("click", () => signOutUser());
+
+    // Init Firebase auth — triggers routing once resolved
+    initAuth();
+
+    // Init foreground FCM messages
+    initForegroundMessages();
+  </script>
+
+</body>
+</html>
