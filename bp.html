@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#7C3AED">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="BP Monitor">
+  <meta name="description" content="Track and monitor your blood pressure readings over time.">
+  <title>Blood Pressure Monitor</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="bp.css">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="/icons/icon-192.png">
+</head>
+<body>
+
+  <!-- Header -->
+  <header id="bp-header">
+    <div class="header-brand">
+      <span class="header-brand-icon">❤️</span>
+      <span>BP Monitor</span>
+    </div>
+    <div class="bp-header-actions">
+      <button id="btn-export" class="btn btn--ghost btn--small" title="Export as CSV">Export</button>
+      <button id="btn-clear"  class="btn btn--ghost btn--small btn--danger" title="Clear all readings">Clear All</button>
+    </div>
+  </header>
+
+  <main id="bp-main">
+
+    <!-- ── Add Reading Form ─────────────────────────── -->
+    <section class="bp-section">
+      <div class="glass-card bp-form-card">
+        <div class="bp-form-header">
+          <h2 class="bp-form-title">Log a Reading</h2>
+          <span id="bp-category-badge" class="badge" aria-live="polite"></span>
+        </div>
+
+        <form id="bp-form" class="form" novalidate>
+          <div class="form-row bp-main-fields">
+            <div class="form-group">
+              <label for="sys">Systolic <span class="bp-unit">mmHg</span></label>
+              <input id="sys" type="number" class="input" min="60" max="300" placeholder="e.g. 120" required autocomplete="off">
+            </div>
+            <div class="form-group">
+              <label for="dia">Diastolic <span class="bp-unit">mmHg</span></label>
+              <input id="dia" type="number" class="input" min="30" max="200" placeholder="e.g. 80" required autocomplete="off">
+            </div>
+            <div class="form-group">
+              <label for="pulse">Pulse <span class="bp-unit">bpm</span></label>
+              <input id="pulse" type="number" class="input" min="30" max="250" placeholder="e.g. 70" autocomplete="off">
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="bp-date">Date &amp; Time</label>
+              <input id="bp-date" type="datetime-local" class="input">
+            </div>
+            <div class="form-group">
+              <label for="bp-arm">Arm</label>
+              <select id="bp-arm" class="input">
+                <option value="">— optional —</option>
+                <option value="left">Left</option>
+                <option value="right">Right</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="bp-notes">Notes <span class="bp-unit">(optional)</span></label>
+            <input id="bp-notes" type="text" class="input" placeholder="e.g. after exercise, fasting…" autocomplete="off">
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn btn--primary" id="btn-add">
+              <span>Save Reading</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- ── Stats Row ────────────────────────────────── -->
+    <section class="bp-section" id="stats-section" hidden>
+      <div class="bp-stats-row">
+        <div class="glass-card bp-stat-card">
+          <div class="bp-stat-label">Readings</div>
+          <div class="bp-stat-value" id="stat-count">—</div>
+        </div>
+        <div class="glass-card bp-stat-card">
+          <div class="bp-stat-label">Avg Systolic</div>
+          <div class="bp-stat-value" id="stat-avg-sys">—</div>
+        </div>
+        <div class="glass-card bp-stat-card">
+          <div class="bp-stat-label">Avg Diastolic</div>
+          <div class="bp-stat-value" id="stat-avg-dia">—</div>
+        </div>
+        <div class="glass-card bp-stat-card">
+          <div class="bp-stat-label">Avg Pulse</div>
+          <div class="bp-stat-value" id="stat-avg-pulse">—</div>
+        </div>
+        <div class="glass-card bp-stat-card">
+          <div class="bp-stat-label">Last Category</div>
+          <div class="bp-stat-value" id="stat-last-cat">—</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── Trend Chart ──────────────────────────────── -->
+    <section class="bp-section" id="chart-section" hidden>
+      <div class="glass-card bp-chart-card">
+        <div class="bp-chart-header">
+          <h3 class="section-title">Trend (last 30 readings)</h3>
+          <div class="bp-chart-legend">
+            <span class="bp-legend-dot bp-legend-sys"></span> Systolic
+            <span class="bp-legend-dot bp-legend-dia" style="margin-left:12px;"></span> Diastolic
+          </div>
+        </div>
+        <canvas id="bp-chart" aria-label="Blood pressure trend chart"></canvas>
+      </div>
+    </section>
+
+    <!-- ── Readings History ─────────────────────────── -->
+    <section class="bp-section">
+      <div class="view-header" style="margin-bottom: 12px;">
+        <h3 class="section-title" style="font-size:0.9rem;">Reading History</h3>
+        <div class="bp-filter-row">
+          <select id="filter-category" class="input" style="max-width:180px;padding:6px 10px;font-size:0.82rem;">
+            <option value="">All categories</option>
+            <option value="normal">Normal</option>
+            <option value="elevated">Elevated</option>
+            <option value="stage1">High Stage 1</option>
+            <option value="stage2">High Stage 2</option>
+            <option value="crisis">Crisis</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="readings-list">
+        <!-- Populated by JS -->
+        <div class="empty-state" id="empty-state">
+          <div class="empty-state__icon">💓</div>
+          <div class="empty-state__title">No readings yet</div>
+          <div class="empty-state__sub">Log your first blood pressure reading above to get started.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── BP Category Reference ────────────────────── -->
+    <section class="bp-section">
+      <div class="glass-card bp-ref-card">
+        <h3 class="section-title" style="margin-bottom:14px;">BP Category Reference <span style="font-size:0.72rem;color:var(--text-muted);font-weight:400;">(American Heart Association)</span></h3>
+        <div class="bp-ref-table">
+          <div class="bp-ref-row bp-ref-header">
+            <span>Category</span>
+            <span>Systolic</span>
+            <span>Diastolic</span>
+          </div>
+          <div class="bp-ref-row">
+            <span class="badge bp-cat--normal">Normal</span>
+            <span>&lt; 120</span>
+            <span>AND &lt; 80</span>
+          </div>
+          <div class="bp-ref-row">
+            <span class="badge bp-cat--elevated">Elevated</span>
+            <span>120 – 129</span>
+            <span>AND &lt; 80</span>
+          </div>
+          <div class="bp-ref-row">
+            <span class="badge bp-cat--stage1">High Stage 1</span>
+            <span>130 – 139</span>
+            <span>OR 80 – 89</span>
+          </div>
+          <div class="bp-ref-row">
+            <span class="badge bp-cat--stage2">High Stage 2</span>
+            <span>≥ 140</span>
+            <span>OR ≥ 90</span>
+          </div>
+          <div class="bp-ref-row">
+            <span class="badge bp-cat--crisis">Crisis ⚠️</span>
+            <span>&gt; 180</span>
+            <span>OR &gt; 120</span>
+          </div>
+        </div>
+        <p class="form-hint" style="margin-top:14px;">This app is for personal tracking only and is not a substitute for professional medical advice.</p>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Toast container -->
+  <div id="toast-container" aria-live="polite"></div>
+
+  <!-- Confirm clear modal (simple inline) -->
+  <div id="confirm-overlay" hidden>
+    <div class="glass-card confirm-dialog">
+      <h3 style="margin-bottom:12px;">Clear all readings?</h3>
+      <p style="color:var(--text-muted);font-size:0.88rem;margin-bottom:20px;">This will permanently delete all your blood pressure readings. This cannot be undone.</p>
+      <div class="form-actions">
+        <button id="btn-confirm-cancel" class="btn btn--ghost">Cancel</button>
+        <button id="btn-confirm-ok" class="btn btn--primary" style="background:linear-gradient(135deg,#F87171,#EC4899);">Delete All</button>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    Blood Pressure Monitor — Aliraza Qureshi &copy; <span id="footer-year"></span>
+  </footer>
+
+  <script type="module" src="js/bp.js"></script>
+</body>
+</html>
